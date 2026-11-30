@@ -58,3 +58,5 @@ The last command runs a full ISO build, which can take hours and requires substa
 [Current roadmap](docs/ROADMAP.md) · [Security packages](docs/SECURITY.md) · [Report a problem](https://github.com/yotahiku2/YotaOS/issues)
 
 YotaOS is an independent project, not an official Fedora or Kali Linux distribution. Fedora, KDE, KIWI, and included applications remain the work of their respective upstream projects and retain their own licenses. Use security tools only on systems you own or have permission to test.
+
+If you'd like to contribute, go ahead! any help is appreciated.
