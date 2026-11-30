@@ -1,0 +1,136 @@
+name: Build YotaOS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/cloud-builder
+    paths:
+      - '.github/workflows/build-iso.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yotaos-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout YotaOS
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Reclaim disposable runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get clean
+          mkdir -p "$RUNNER_TEMP/yotaos-scratch" "$RUNNER_TEMP/yotaos-rpm-cache"
+          df -h / "$RUNNER_TEMP"
+          free_bytes=$(df -B1 --output=avail "$RUNNER_TEMP" | tail -1 | tr -d ' ')
+          if (( free_bytes < 25 * 1024 * 1024 * 1024 )); then
+            echo "::error::Less than 25 GiB available after cleanup; stopping before the ISO build."
+            exit 1
+          fi
+          sudo modprobe loop
+          sudo modprobe squashfs
+          sudo modprobe overlay
+
+      - name: Restore KIWI RPM cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/yotaos-rpm-cache
+          key: kiwi-f44-x86_64-v1-${{ hashFiles('build/upstream.conf', 'build/yotaos/components/*.xml') }}
+          restore-keys: |
+            kiwi-f44-x86_64-v1-
+
+      - name: Build with Fedora 44 and KIWI
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --privileged \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --mount "type=bind,src=$RUNNER_TEMP/yotaos-scratch,dst=/var/tmp" \
+            --mount "type=bind,src=$RUNNER_TEMP/yotaos-rpm-cache,dst=/var/cache/kiwi" \
+            -w /workspace -e USER=root \
+            registry.fedoraproject.org/fedora:44 bash -euc '
+              dnf install -y git python3 sudo kiwi-cli kiwi-systemdeps-iso-media
+              git config --global --add safe.directory /workspace
+              python3 scripts/validate-source.py
+              bash -n build/build.sh build/prepare-upstream.sh build/apply-yotaos.sh
+              bash build/build.sh
+            ' 2>&1 | tee "$RUNNER_TEMP/yotaos-build.log"
+
+      - name: Restore cache and output ownership
+        if: always()
+        shell: bash
+        run: |
+          if [[ -d "$RUNNER_TEMP/yotaos-rpm-cache" ]]; then
+            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/yotaos-rpm-cache"
+            sudo du -sh "$RUNNER_TEMP/yotaos-rpm-cache"
+          fi
+          if [[ -d build/output ]]; then
+            sudo chown -R "$(id -u):$(id -g)" build/output
+          fi
+
+      - name: Create ISO checksum and release parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf "$RUNNER_TEMP/yotaos-scratch"
+          cd build/output
+          shopt -s nullglob
+          images=(YotaOS-*-x86_64.iso)
+          [[ ${#images[@]} -eq 1 ]]
+          iso="${images[0]}"
+          sha256sum "$iso" > "$iso.sha256"
+          split -b 1900M -d -a 3 "$iso" "$iso.part-"
+          ls -lh
+          cat "$iso.sha256"
+
+      - name: Upload directly to a draft GitHub prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd build/output
+          shopt -s nullglob
+          images=(YotaOS-*-x86_64.iso)
+          [[ ${#images[@]} -eq 1 ]]
+          iso="${images[0]}"
+          tag="cloud-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cat > release-notes.md <<EOF
+          Experimental cloud build from commit $GITHUB_SHA. Test in a disposable UEFI VM before publishing or installing on hardware.
+
+          Download all ISO parts and the SHA256 file into the same directory. On Linux:
+          \`\`\`bash
+          cat "$iso".part-* > "$iso"
+          sha256sum -c "$iso.sha256"
+          \`\`\`
+
+          GitHub limits each release asset to less than 2 GiB; the split files reconstruct the original ISO byte-for-byte.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --draft --prerelease \
+            --title "YotaOS cloud build $GITHUB_RUN_ID" \
+            --notes-file release-notes.md \
+            "$iso".part-* "$iso.sha256"
+          printf '### ISO uploaded to a draft release\n\n%s\n\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
+          cat "$iso.sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yotaos-build-log
+          path: ${{ runner.temp }}/yotaos-build.log
+          retention-days: 1
+          if-no-files-found: ignore
