@@ -12,6 +12,11 @@
 		<!-- Desktop applications -->
 		<package name="dolphin"/>
 		<package name="konsole"/>
+		<package name="flatpak"/>
+		<package name="plasma-discover-flatpak"/>
+		<package name="plasma-discover-packagekit"/>
+		<package name="plasma-discover"/>
+		<package name="PackageKit"/>
 		<package name="fastfetch"/>
 		<package name="kate"/>
 		<package name="ark"/>
