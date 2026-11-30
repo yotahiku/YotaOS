@@ -46,6 +46,7 @@ python3 scripts/check-security-packages.py
 
 The last command runs a full ISO build, which can take hours and requires substantial free space. Read the [build notes](docs/BUILDING.md) before running it. Test new images in a disposable VM before touching real partitions.
 
+**WARNING!!!** There is an issue where right before copying the fresh ISO starts in the build script, your terminal will likely ask for a password for sudo permissions, while it is harmless I just dont know how to fix it yet. and the build will stay pending until you input your password.
 ## Repository
 
 - `build/yotaos/` contains the image profiles and filesystem overlay.
