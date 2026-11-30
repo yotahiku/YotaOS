@@ -12,6 +12,7 @@
 		<!-- Desktop applications -->
 		<package name="dolphin"/>
 		<package name="konsole"/>
+		<package name="fastfetch"/>
 		<package name="kate"/>
 		<package name="ark"/>
 
