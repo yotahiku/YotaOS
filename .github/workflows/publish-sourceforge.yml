@@ -78,9 +78,25 @@ jobs:
           [[ "$fingerprint" == 'SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY' ]]
           cd "$RUNNER_TEMP/yotaos-publish"
           iso=$(cat iso-name.txt)
-          rsync -av --partial-dir=.rsync-partial --delay-updates \
-            -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
-            "$iso" "$iso.sha256" \
-            "$SF_USERNAME@frs.sourceforge.net:/home/frs/project/yotaos/$RELEASE_TAG/"
+          # SourceForge FRS does not support our previous hidden staging directory.
+          # Use ordinary rsync transfers and verify the remote directory afterwards.
+          ssh_cmd="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          destination="$SF_USERNAME@frs.sourceforge.net:/home/frs/project/yotaos/$RELEASE_TAG/"
+          rsync -av -e "$ssh_cmd" "$iso" "$iso.sha256" "$destination" 2>&1 | tee transfer.log
+          if grep -Ei 'discarding|unable to create partial-dir' transfer.log; then
+            echo "::error::SourceForge discarded a transferred file."
+            exit 1
+          fi
+          LC_ALL=C rsync --list-only -e "$ssh_cmd" "$destination" > remote-files.txt
+          cat remote-files.txt
+          for file in "$iso" "$iso.sha256"; do
+            expected_size=$(stat -c %s "$file")
+            remote_size=$(awk -v name="$file" '$NF == name {gsub(/,/, "", $2); print $2}' remote-files.txt)
+            if [[ "$remote_size" != "$expected_size" ]]; then
+              echo "::error::Remote file missing or wrong size: $file"
+              exit 1
+            fi
+          done
+          echo "Both files exist remotely with the expected byte counts."
           printf '### Full ISO transferred to SourceForge\n\nhttps://sourceforge.net/projects/yotaos/files/%s/%s/download\n\n' "$RELEASE_TAG" "$iso" >> "$GITHUB_STEP_SUMMARY"
           cat "$iso.sha256" >> "$GITHUB_STEP_SUMMARY"
