@@ -10,7 +10,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  # Draft releases require push access to be included in release listings.
+  contents: write
 
 concurrency:
   group: yotaos-sourceforge-publication
