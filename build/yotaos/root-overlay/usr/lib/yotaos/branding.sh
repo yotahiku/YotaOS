@@ -11,3 +11,12 @@ fi
 # This enables installer shortcuts, Kickoff favorites, and live setup.
 mkdir -p /etc/sysconfig
 printf '%s\n' 'livesys_session="kde"' > /etc/sysconfig/livesys
+
+# Remove temporary KIWI build paths from GRUB's environment.
+if [[ -f /boot/grub2/grubenv ]]; then
+    if grub2-editenv /boot/grub2/grubenv list |
+        grep -Eq '^blsdir=.*(yotaos-build|image-root)'; then
+        echo "==> Removing temporary GRUB BLS path"
+        grub2-editenv /boot/grub2/grubenv unset blsdir
+    fi
+fi
