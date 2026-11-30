@@ -25,4 +25,10 @@ DESKTOP
 
     cp /home/liveuser/.local/share/applications/liveinst.desktop \
        /home/liveuser/Desktop/liveinst.desktop
+    chown liveuser:"$(id -gn liveuser)" \
+        /home/liveuser/.local/share/applications/liveinst.desktop \
+        /home/liveuser/Desktop/liveinst.desktop
+
+    chmod 755 /home/liveuser/Desktop/liveinst.desktop
+
 fi
