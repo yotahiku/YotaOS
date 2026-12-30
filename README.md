@@ -1,12 +1,14 @@
 # YotaOS
 
-YotaOS is my Fedora-based Linux project, built around KDE Plasma. I want it to work as a normal desktop first, with development and cybersecurity tools available without turning the base system into a mix of random shiz.
+YotaOS is my independent Fedora 44-based Linux distribution, built around the KDE Plasma desktop. I want it to work as a normal desktop first, with development and cybersecurity tools available without turning the base system into a mix of random shiz.
 
 The design has its own identity: the fox, a dark desktop, a compact floating panel, and a terminal prompt that looks tuff. Under the hood, it's still Fedora and KDE though soo
 
-Maintained by [@yotahiku2](https://github.com/yotahiku2).
+Maintained by [@yotahiku](https://github.com/yotahiku).
 
-[![Source checks](https://github.com/yotahiku2/YotaOS/actions/workflows/source-checks.yml/badge.svg)](https://github.com/yotahiku2/YotaOS/actions/workflows/source-checks.yml)
+[Project website](https://yota-os.github.io/) · [Download YotaOS](https://sourceforge.net/projects/yotaos/files/) · [Report an issue](https://github.com/yotahiku/YotaOS/issues)
+
+[![Source checks](https://github.com/yotahiku/YotaOS/actions/workflows/source-checks.yml/badge.svg)](https://github.com/yotahiku/YotaOS/actions/workflows/source-checks.yml)
 
 ## Where it stands
 
@@ -14,13 +16,22 @@ YotaOS is **in development**, not ready for regular installation on important ha
 
 | | |
 | --- | --- |
-| Source version | `0.3` (development, now tested.) |
+| Source version | `0.3` (development ISO available) |
 | Base | Fedora 44, x86_64 |
 | Desktop | KDE Plasma |
 | Image builder | KIWI NG |
-| Security packages | 41 entries in the next KIWI profile (not yet ISO-tested) |
+| Security packages | 41 entries in the KIWI security profile; runtime verification pending |
 
-The earlier 0.2-dev ISO booted in a VM with the custom desktop layout. The next build is explicitly named **YotaOS 0.3**; it includes the updated installer setup, Plasma splash, Kicker security menu, and expanded security packages. **The 0.3 image has been verified.**
+The earlier 0.2-dev ISO booted in a VM with the custom desktop layout. The **YotaOS 0.3** source includes the updated installer setup, Plasma splash, Kicker security menu, and expanded security packages. A local 0.3 image has been tested in a VM. The published cloud-built 0.3 ISO has a SHA-256 checksum; that does not establish that a clean installation and disk-only reboot of that exact artifact have passed.
+
+## Download YotaOS 0.3
+
+The current development ISO is available for x86_64 on [SourceForge](https://sourceforge.net/projects/yotaos/files/cloud-build-46497846656-1/).
+
+- [ISO image](https://sourceforge.net/projects/yotaos/files/cloud-build-46497846656-1/YotaOS-0.3-x86_64.iso/download) (approximately 4 GB)
+- [SHA-256 checksum file](https://sourceforge.net/projects/yotaos/files/cloud-build-46497846656-1/YotaOS-0.3-x86_64.iso.sha256/download)
+
+Download both files into the same folder. In a Linux terminal, run `sha256sum -c YotaOS-0.3-x86_64.iso.sha256` to check download integrity. Test the ISO in a disposable UEFI virtual machine first; installation on hardware containing important data is not recommended yet.
 
 ## Design decisions
 
@@ -37,7 +48,7 @@ More on the desktop and package choices: [DESIGN.md](DESIGN.md).
 On a Fedora build machine with KIWI dependencies installed:
 
 ```bash
-git clone https://github.com/yotahiku2/YotaOS.git
+git clone https://github.com/yotahiku/YotaOS.git
 cd YotaOS
 python3 scripts/validate-source.py
 python3 scripts/check-security-packages.py
@@ -46,7 +57,8 @@ python3 scripts/check-security-packages.py
 
 The last command runs a full ISO build, which can take hours and requires substantial free space. Read the [build notes](docs/BUILDING.md) before running it. Test new images in a disposable VM before touching real partitions.
 
-**WARNING!!!** There is an issue where right before copying the fresh ISO starts in the build script, your terminal will likely ask for a password for sudo permissions, while it is harmless I just dont know how to fix it yet. and the build will stay pending until you input your password.
+**Build note:** The build can prompt for your `sudo` password near the final ISO copy and wait for input. Review the build script and [build notes](docs/BUILDING.md) before running it.
+
 ## Repository
 
 - `build/yotaos/` contains the image profiles and filesystem overlay.
@@ -56,7 +68,7 @@ The last command runs a full ISO build, which can take hours and requires substa
 - `scripts/` contains build-related checks.
 - `packages/base.txt` is a planning list; the active package selection is in the KIWI XML files.
 
-[Current roadmap](docs/ROADMAP.md) · [Security packages](docs/SECURITY.md) · [Report a problem](https://github.com/yotahiku2/YotaOS/issues)
+[Current roadmap](docs/ROADMAP.md) · [Security packages](docs/SECURITY.md) · [Report a problem](https://github.com/yotahiku/YotaOS/issues)
 
 YotaOS is an independent project, not an official Fedora or Kali Linux distribution. Fedora, KDE, KIWI, and included applications remain the work of their respective upstream projects and retain their own licenses. Use security tools only on systems you own or have permission to test.
 
